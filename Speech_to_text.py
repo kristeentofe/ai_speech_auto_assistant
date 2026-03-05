@@ -1,32 +1,27 @@
-import sounddevice as sd
-import numpy as np
-from scipy.io.wavfile import write
 import speech_recognition as sr
+r = sr.Recognizer()
 
-samplerate = 16000
-duration = 5
+while True:
+    try:
+        with sr.Microphone() as source:
+            print("Listening...")
+            
+            r.adjust_for_ambient_noise(source, duration=0.2)
+            audio = r.listen(source)
+            text = r.recognize_google(audio)
+            text = text.lower()  
+            print("You said:", text)
+            
+            if "exit" in text:
+                print("Exiting program...")
+                break
 
-print("Speak now...")
+    except sr.RequestError as e:
+        print("Could not request results; {0}".format(e))
 
-audio_data = sd.rec(int(samplerate * duration), samplerate=samplerate, channels=1)
-sd.wait()
+    except sr.UnknownValueError:
+        print("Could not understand audio")
 
-# 🔥 Convert float32 to int16 (PCM)
-audio_data = np.int16(audio_data * 32767)
-
-# Save as proper PCM WAV
-write("recorded.wav", samplerate, audio_data)
-
-# Speech Recognition
-recognizer = sr.Recognizer()
-
-with sr.AudioFile("recorded.wav") as source:
-    audio = recognizer.record(source)
-
-try:
-    text = recognizer.recognize_google(audio)
-    print("You said:", text)
-except sr.UnknownValueError:
-    print("Hindi maintindihan ang audio.")
-except sr.RequestError:
-    print("May problem sa internet.")
+    except KeyboardInterrupt:
+        print("Program terminated by user")
+        break
